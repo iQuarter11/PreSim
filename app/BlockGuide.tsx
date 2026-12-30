@@ -1,18 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Block,
-  Project,
-  calculate,
-  kinds,
-  projectSchema,
-  specSchema,
-} from "../lib/model";
+import { Block, Project, calculate, kinds, specSchema } from "../lib/model";
 import {
   guidanceSchema,
   specificationReport,
 } from "../lib/specification-report";
 import { z } from "zod";
+import { draftProject } from "../lib/draft";
 import SpecEditor from "./SpecEditor";
 import UnitPreview from "./UnitPreview";
 import BalanceResult from "./BalanceResult";
@@ -47,25 +41,7 @@ export default function BlockGuide({
     [reviewed, setReviewed] = useState("");
   const controller = useRef<AbortController | null>(null);
   const draft = useMemo(
-    () =>
-      projectSchema.safeParse({
-        ...project,
-        blocks: project.blocks.map((b) =>
-          b.id === block.id
-            ? {
-                ...b,
-                name,
-                spec: (() => {
-                  try {
-                    return JSON.parse(spec);
-                  } catch {
-                    return {};
-                  }
-                })(),
-              }
-            : b,
-        ),
-      }),
+    () => draftProject(project, block.id, name, spec),
     [project, block.id, name, spec],
   );
   const current = draft.success ? draft.data : project;

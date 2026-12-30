@@ -11,11 +11,11 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Use **Explore example** to load a 100 kg/h glycerol feed, 30/70 split, recombination, heater, and product. Toggle calculation mode to inspect material results. In narrow windows use Library / Canvas / Inspector tabs.
+Open http://localhost:3000. Choose **Diagram only** or **With material balances** to begin, or **explore an example** to load a 100 kg/h glycerol feed, 30/70 split, recombination, heater, and product. Toggle calculation mode to inspect material results. In narrow windows use Library / Canvas / Inspector tabs.
 
-Add blocks by clicking the library or dragging onto the canvas. Drag right-hand source handles to left-hand target handles. Select blocks/streams to rename them, edit specifications, inspect results, or delete them. Form values are drafts until **Apply specifications**. Component flows and compositions use named editable rows. Unit properties open in the guided window. Undo restores the previous process snapshot, including applied interpreted actions and replacements; Redo restores undone snapshots.
+Add blocks by clicking the library or dragging onto the canvas. Drag right-hand source handles to left-hand target handles. Select blocks/streams to rename them, edit specifications, inspect results, or delete them. Form values are drafts until **Apply specifications**. Component flows and compositions use named editable rows. Unit properties open in the properties panel. Undo restores the previous process snapshot, including applied interpreted actions and replacements; Redo restores undone snapshots.
 
-Use Export JSON before leaving an unsigned workspace: in-memory edits are not automatically persisted. Import validates schema version, IDs, connections, positions, and specifications. Persistent saving is authenticated and stores one current project per Google account; use JSON exports for additional project versions.
+**Save** keeps the project in this browser; **Projects** lists, reopens, and deletes saved copies. Edits are not saved automatically, and browser storage is lost if site data is cleared, so use Export JSON for backups. The diagram/calculation choice is saved with the project. Import validates schema version, IDs, connections, positions, and specifications. Account saving, also under **Projects**, is authenticated and stores one current project per Google account.
 
 ## Credentials and persistent storage
 
@@ -72,9 +72,9 @@ Focused tests cover acceptance examples, schema rejection and v1 migration, inde
 
 Both supplied PDFs were read after their filesystem paths became available: the five-page product specification and sixteen-page unit-operation definitions. The implementation and focused tests were updated against their equations, units, DOF rules, and validation checks. See [ENGINEERING.md](ENGINEERING.md) for the comparison and verification record.
 
-The product PDF defers accounts/cloud storage and describes unsigned local saves; the later user brief requires real Google sign-in for persistent saving. The later brief takes precedence: unsigned editing and JSON export remain available, with authenticated server-side persistence. No cloud database is configured. The optional energy arrow and later PFD/physical-model features are not part of this material-only release.
+The product PDF defers accounts/cloud storage and describes unsigned local saves; the later user brief requires real Google sign-in for persistent saving. The later brief takes precedence: unsigned editing, saving in the browser, and JSON export are available, with optional authenticated server-side persistence. No cloud database is configured. The optional energy arrow and later PFD/physical-model features are not part of this material-only release.
 
-During Google sign-in, the working project is held temporarily in the current tab's session storage and restored on return. This prevents OAuth navigation from discarding unsigned edits; it is not an account save. Select Save project after returning.
+During Google sign-in, the working project is held temporarily in the current tab's session storage and restored on return. This prevents OAuth navigation from discarding unsigned edits; it is not an account save. Open Projects and select Save to account after returning.
 
 Dependency audit: production dependencies have no reported npm advisories. The full audit reports five high-severity development-only findings in the Next.js ESLint/fast-glob/micromatch/braces chain; npm's proposed remediation downgrades the framework lint config across major versions, so it has not been applied. These tools are used for local linting, not runtime material calculations.
 
@@ -92,7 +92,7 @@ New units connect from the most recently added block's available output to their
 
 ### Guided unit specifications and visual action review
 
-Click a block or its status badge to open its unit-operation window. The window shows the block, editable named fields, an authoritative validation report, currently recorded specifications, and a server-side AI specification coach. Feed composition/flow inputs use component rows; separator inputs use named streams. Blocks reopen the window instead of a properties sidebar; stream selection still opens its inspector.
+Click a block to show its properties panel: validation status, results, recorded specifications, and the editable form. Click its status badge, or **Open guided window** in the panel, to open its unit-operation window. The window shows the block, editable named fields, an authoritative validation report, currently recorded specifications, and a server-side AI specification coach. Feed composition/flow inputs use component rows; separator inputs use named streams. Stream selection opens its inspector in the same panel.
 
 The coach automatically explains the saved unit when opened, asks focused questions, and suggests which inputs to supply. Draft validation updates immediately. Refresh AI guidance to explain draft values before saving; a visible note identifies advice that refers to earlier values. Missing inlet connections are distinguished from missing material DOF; outlet destinations are optional. The coach cannot assign statuses, change numeric results, choose conversions/recoveries, or apply assumptions. Guidance requires the server API key; manual editing and validation continue if guidance is unavailable. Repeated openings reuse matching advice during the browser session.
 
