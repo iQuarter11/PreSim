@@ -1,10 +1,17 @@
 {
   "Feed": {
+    "label": "Feed",
     "icon": "↗",
     "summary": "Define source material",
     "connections": {
-      "inlets": { "min": 0, "max": 0 },
-      "outlets": { "min": 1, "max": 1 }
+      "inlets": {
+        "min": 0,
+        "max": 0
+      },
+      "outlets": {
+        "min": 1,
+        "max": 1
+      }
     },
     "specifications": ["basis", "components", "total", "composition", "flows", "temperature", "pressure", "phase"],
     "assumptions": [],
@@ -16,11 +23,18 @@
     ]
   },
   "Reaction": {
+    "label": "Reactor",
     "icon": "⚗",
     "summary": "Specify a conversion",
     "connections": {
-      "inlets": { "min": 1, "max": 1 },
-      "outlets": { "min": 1, "max": 1 }
+      "inlets": {
+        "min": 1,
+        "max": 1
+      },
+      "outlets": {
+        "min": 1,
+        "max": 1
+      }
     },
     "specifications": ["stoichiometry", "reactant", "conversion", "extent", "catalyst", "temperature", "pressure", "phase"],
     "assumptions": [
@@ -34,11 +48,18 @@
     ]
   },
   "Mixer": {
+    "label": "Mixer",
     "icon": "⋈",
     "summary": "Combine material streams",
     "connections": {
-      "inlets": { "min": 2, "max": null },
-      "outlets": { "min": 1, "max": 1 }
+      "inlets": {
+        "min": 2,
+        "max": null
+      },
+      "outlets": {
+        "min": 1,
+        "max": 1
+      }
     },
     "specifications": ["basis", "temperature", "pressure", "phase"],
     "assumptions": [],
@@ -50,11 +71,18 @@
     ]
   },
   "Splitter": {
+    "label": "Splitter",
     "icon": "⑂",
     "summary": "Divide a material stream",
     "connections": {
-      "inlets": { "min": 1, "max": 1 },
-      "outlets": { "min": 2, "max": null }
+      "inlets": {
+        "min": 1,
+        "max": 1
+      },
+      "outlets": {
+        "min": 2,
+        "max": null
+      }
     },
     "specifications": ["splits", "splitRatios", "outletTotals"],
     "assumptions": [
@@ -67,11 +95,18 @@
     ]
   },
   "Separation": {
+    "label": "Separator",
     "icon": "▤",
     "summary": "Declare component recovery",
     "connections": {
-      "inlets": { "min": 1, "max": 1 },
-      "outlets": { "min": 2, "max": 100 }
+      "inlets": {
+        "min": 1,
+        "max": 1
+      },
+      "outlets": {
+        "min": 2,
+        "max": 100
+      }
     },
     "specifications": ["basis", "outletCount", "recoveries", "outletFlows", "outletPurities", "outletSplits", "outletTotals", "purityGoals", "separationMethod", "temperature", "pressure"],
     "assumptions": [],
@@ -83,11 +118,18 @@
     ]
   },
   "Heating/Cooling": {
+    "label": "Heat Exchange",
     "icon": "♨",
     "summary": "Record thermal conditions",
     "connections": {
-      "inlets": { "min": 1, "max": 1 },
-      "outlets": { "min": 1, "max": 1 }
+      "inlets": {
+        "min": 1,
+        "max": 1
+      },
+      "outlets": {
+        "min": 1,
+        "max": 1
+      }
     },
     "specifications": ["thermalMode", "temperature", "pressureDrop", "duty", "utility", "phase"],
     "assumptions": [
@@ -100,11 +142,18 @@
     ]
   },
   "Product": {
+    "label": "Product",
     "icon": "◎",
     "summary": "Mark a process endpoint",
     "connections": {
-      "inlets": { "min": 1, "max": 1 },
-      "outlets": { "min": 0, "max": 0 }
+      "inlets": {
+        "min": 1,
+        "max": 1
+      },
+      "outlets": {
+        "min": 0,
+        "max": 0
+      }
     },
     "specifications": [],
     "assumptions": [],

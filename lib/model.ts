@@ -1,5 +1,6 @@
 import { populateOutlets, outletAssignments } from "./outlets";
 import { z } from "zod";
+import { Brief, briefSchema } from "./brief";
 export const kinds = [
   "Feed",
   "Reaction",
@@ -76,6 +77,8 @@ export const specSchema = z
     phase: z
       .enum(["liquid", "vapor", "solid", "multiphase", "unknown"])
       .optional(),
+    /** Fields the student chose as assumptions, with where the value came from. Not used by calculations. */
+    assumedValues: z.record(z.string(), z.string().max(300)).optional(),
   })
   .strict();
 export const blockSchema = z.object({
@@ -91,6 +94,7 @@ const currentProjectSchema = z
     id: z.string().optional(),
     calculations: z.boolean().optional(),
     name: z.string(),
+    brief: briefSchema.optional(),
     components: z.record(z.string().min(1), componentSchema).optional(),
     blocks: z.array(blockSchema).max(300),
     streams: z.array(
@@ -203,6 +207,8 @@ export type Project = {
   /** Whether material balances were enabled when the project was saved. */
   calculations?: boolean;
   name: string;
+  /** Title-and-goal sheet: mission, battery-limit inputs/outputs and targets. */
+  brief?: Brief;
   components?: Record<string, z.infer<typeof componentSchema>>;
   blocks: Block[];
   streams: {

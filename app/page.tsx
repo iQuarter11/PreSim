@@ -22,7 +22,11 @@ import { movedProject, Positions, withPositions } from "../lib/drag";
 import { clearDraft, PanelDrafts, updateDrafts } from "../lib/panel-drafts";
 import { readAutosave, writeAutosave } from "../lib/autosave";
 import { displayStatus, statusClass } from "../lib/result-view";
-import { blockDefinitions } from "../lib/block-definitions";
+import { blockDefinitions, matchesSearch } from "../lib/block-definitions";
+import ProjectBrief from "./ProjectBrief";
+import StageTracker from "./StageTracker";
+import ModeSwitch from "./ModeSwitch";
+import GetStarted from "./GetStarted";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import {
@@ -128,6 +132,23 @@ export default function Page() {
   const [dragging, setDragging] = useState<Positions>({});
   const shown = useMemo(() => withPositions(p, dragging), [p, dragging]);
   const [drafts, setDrafts] = useState<PanelDrafts>({});
+  const [editingBrief, setEditingBrief] = useState(false);
+  const [showGetStarted, setShowGetStarted] = useState(true);
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- browser storage is only readable after hydration */
+    try {
+      if (localStorage.getItem("presim-get-started-hidden"))
+        setShowGetStarted(false);
+    } catch {}
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  function toggleGetStarted(show: boolean) {
+    setShowGetStarted(show);
+    try {
+      if (show) localStorage.removeItem("presim-get-started-hidden");
+      else localStorage.setItem("presim-get-started-hidden", "1");
+    } catch {}
+  }
   const block = p.blocks.find((b) => b.id === selected),
     stream = p.streams.find((s) => s.id === selected);
   function commit(next: Project) {
@@ -200,7 +221,7 @@ export default function Page() {
     const block: Block = {
       id: crypto.randomUUID(),
       kind,
-      name: kind,
+      name: blockDefinitions[kind].label,
       position: position ?? nextBlockPosition(p),
       spec: { basis: "kg/h" },
     };
@@ -258,9 +279,6 @@ export default function Page() {
           <span>PROCESS THINKING, MADE VISIBLE</span>
         </div>
         <nav>
-          <button onClick={() => setMode(!mode)}>
-            {mode ? "● Calculation mode" : "○ Diagram mode"}
-          </button>
           <button
             disabled={!history.length}
             onClick={() => {
@@ -349,6 +367,16 @@ export default function Page() {
           <button onClick={() => setShowProjects(true)}>Projects</button>
         </nav>
       </header>
+      <section className="project-bar">
+        <ProjectBrief
+          name={p.name}
+          brief={p.brief}
+          editing={editingBrief}
+          setEditing={setEditingBrief}
+          onSave={(name, brief) => commit({ ...p, name, brief })}
+        />
+        <StageTracker calculating={mode} onChange={setMode} />
+      </section>
       <div className="mobile-tabs">
         {["library", "canvas", "inspector"].map((tab) => (
           <button key={tab} onClick={() => setPanel(tab)}>
@@ -360,101 +388,111 @@ export default function Page() {
         className={`workspace ${block || stream ? "with-inspector" : ""}`}
         data-panel={panel}
       >
-        <aside>
-          <div className="eyebrow">BUILD YOUR PROCESS</div>
-          <h2>Block library</h2>
-          <div className="ai">
-            <div className="eyebrow">REQUEST ONE CHANGE</div>
-            {configuration.ai === false && (
-              <p className="incomplete">
-                AI setup needed: configure OPENAI_API_KEY on the server.
-              </p>
-            )}
-            <textarea
-              ref={requestInput}
-              placeholder="Add a mixer named Blend…"
-              value={request}
-              onChange={(e) => setRequest(e.target.value)}
-            />
-            <button
-              disabled={interpreting}
-              onClick={async () => {
-                const submittedRequest = (
-                  requestInput.current?.value ?? request
-                ).trim();
-                if (!submittedRequest) {
-                  setNotice(
-                    "Describe the process change before previewing it.",
-                  );
-                  return;
-                }
-                setRequest(submittedRequest);
-                setInterpreting(true);
-                setNotice("Interpreting request…");
-                try {
-                  const r = await fetch("/api/interpret", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      request: submittedRequest,
-                      project: p,
-                      selected,
-                    }),
-                  });
-                  const v = await r.json();
-                  if (!r.ok) throw Error(v.error);
-                  setConfiguration((c) => ({ ...c, ai: true }));
-                  if (v.clarification) setNotice(v.clarification);
-                  else {
-                    setChosenPort(undefined);
-                    setProposal(v.action);
-                    setNotice(
-                      "Review the proposed change before applying. Replacement retains all existing specifications; review compatibility in the inspector.",
-                    );
-                  }
-                } catch (e) {
-                  setNotice(String(e));
-                } finally {
-                  setInterpreting(false);
-                }
-              }}
-            >
-              {interpreting ? "Preparing preview…" : "Preview action"}
-            </button>
-          </div>{" "}
-          <input
-            placeholder="Search blocks…"
-            value={search}
-            onChange={(e) => filter(e.target.value)}
-          />
-          {kinds
-            .filter((k) => k.toLowerCase().includes(search.toLowerCase()))
-            .map((k) => (
+        <aside className="bank">
+          <div className="bank-scroll">
+            <div className="ai ai-entry">
+              <label className="eyebrow" htmlFor="unit-request">
+                ADD OR CHANGE A UNIT
+              </label>
+              {configuration.ai === false && (
+                <p className="incomplete">
+                  AI setup needed: configure OPENAI_API_KEY on the server.
+                </p>
+              )}
+              <textarea
+                id="unit-request"
+                ref={requestInput}
+                placeholder="Enter here to add a unit… e.g. “Add a reactor after the feed that converts 80% of glycerol”"
+                value={request}
+                onChange={(e) => setRequest(e.target.value)}
+              />
               <button
-                className="library"
-                key={k}
-                draggable
-                onDragStart={(e) => e.dataTransfer.setData("block", k)}
-                onClick={() => add(k)}
+                className="primary-button"
+                disabled={interpreting}
+                onClick={async () => {
+                  const submittedRequest = (
+                    requestInput.current?.value ?? request
+                  ).trim();
+                  if (!submittedRequest) {
+                    setNotice(
+                      "Describe the process change before previewing it.",
+                    );
+                    return;
+                  }
+                  setRequest(submittedRequest);
+                  setInterpreting(true);
+                  setNotice("Interpreting request…");
+                  try {
+                    const r = await fetch("/api/interpret", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        request: submittedRequest,
+                        project: p,
+                        selected,
+                      }),
+                    });
+                    const v = await r.json();
+                    if (!r.ok) throw Error(v.error);
+                    setConfiguration((c) => ({ ...c, ai: true }));
+                    if (v.clarification) setNotice(v.clarification);
+                    else {
+                      setChosenPort(undefined);
+                      setProposal(v.action);
+                      setNotice(
+                        "Review the proposed change before applying. Replacement retains all existing specifications; review compatibility in the inspector.",
+                      );
+                    }
+                  } catch (e) {
+                    setNotice(String(e));
+                  } finally {
+                    setInterpreting(false);
+                  }
+                }}
               >
-                <span className="icon">{blockDefinitions[k].icon}</span>
-                <span>
-                  {k}
-                  <small>{blockDefinitions[k].summary}</small>
-                </span>
-                <em>+</em>
+                {interpreting ? "Preparing preview…" : "Preview change"}
               </button>
-            ))}
-          <div className="note">
-            Start with a Feed, add operations, then drag between handles to
-            connect material streams.
+              <p className="muted">
+                You review every change before it is applied.
+              </p>
+            </div>
+            <div className="eyebrow">UNITS</div>
+            <input
+              className="bank-search"
+              placeholder="Search units…"
+              aria-label="Search units"
+              value={search}
+              onChange={(e) => filter(e.target.value)}
+            />
+            <div className="block-grid">
+              {kinds
+                .filter((k) => matchesSearch(k, search))
+                .map((k) => (
+                  <button
+                    className="library block-tile"
+                    key={k}
+                    draggable
+                    title={`Click to add, or drag onto the canvas: ${blockDefinitions[k].summary}`}
+                    onDragStart={(e) => e.dataTransfer.setData("block", k)}
+                    onClick={() => add(k)}
+                  >
+                    <span className="icon">{blockDefinitions[k].icon}</span>
+                    <strong>{blockDefinitions[k].label}</strong>
+                    <small>{blockDefinitions[k].summary}</small>
+                  </button>
+                ))}
+            </div>
+            <p className="muted">
+              Click a unit or drag it onto the canvas. Drag from a right-hand
+              handle to a left-hand handle to connect streams.
+            </p>
+            <ComponentEditor project={p} onApply={commit} onError={setNotice} />
+            <p className="muted">
+              Material balances only: no energy balances, thermodynamics or
+              physical feasibility predictions.
+            </p>
           </div>
-          <ComponentEditor project={p} onApply={commit} onError={setNotice} />
-          <div className="eyebrow">MATERIAL BALANCES ONLY</div>
-          <p className="muted">
-            Preliminary results. No energy balances, thermodynamics, or physical
-            feasibility predictions.
-          </p>
+          <ModeSwitch calculating={mode} onChange={setMode} />
         </aside>
         <article
           onDragOver={(e) => e.preventDefault()}
@@ -472,15 +510,24 @@ export default function Page() {
           }}
         >
           <div className="canvas-title">
-            <input
-              aria-label="Project name"
-              value={p.name}
-              onChange={(e) => commit({ ...p, name: e.target.value })}
-            />
             <span>
-              {p.blocks.length} blocks · {p.streams.length} streams
+              {p.blocks.length} blocks · {p.streams.length} streams ·{" "}
+              {mode ? "Calculating material balances" : "Design mode"}
             </span>
+            {!showGetStarted && (
+              <button type="button" onClick={() => toggleGetStarted(true)}>
+                Get started
+              </button>
+            )}
           </div>
+          {showGetStarted && (started || p.blocks.length > 0) && (
+            <GetStarted
+              project={p}
+              calculating={mode}
+              onHide={() => toggleGetStarted(false)}
+              onEditBrief={() => setEditingBrief(true)}
+            />
+          )}
           <ReactFlow
             onInit={(instance) => {
               flow.current = instance;
@@ -521,7 +568,9 @@ export default function Page() {
                       : undefined,
                   label: (
                     <div>
-                      <small>{b.kind.toUpperCase()}</small>
+                      <small>
+                        {blockDefinitions[b.kind].label.toUpperCase()}
+                      </small>
                       <strong>{b.name}</strong>
                       {drafts[b.id] && (
                         <small className="unapplied">Unapplied edits</small>
@@ -529,11 +578,11 @@ export default function Page() {
                       <button
                         type="button"
                         className={`node-status nodrag ${mode && results[b.id] ? statusClass(displayStatus(results[b.id])) : "diagram"}`}
-                        aria-label={`Open specifications for ${b.name}: ${mode && results[b.id] ? displayStatus(results[b.id]) : "diagram"}`}
+                        aria-label={`Open specifications for ${b.name}: ${mode && results[b.id] ? displayStatus(results[b.id]) : "design"}`}
                       >
                         {mode && results[b.id]
                           ? displayStatus(results[b.id])
-                          : "diagram"}
+                          : "design"}
                       </button>
                     </div>
                   ),
@@ -682,7 +731,7 @@ export default function Page() {
               <p>Do you want PreSim to calculate material balances?</p>
               <div className="setup-choices">
                 <button onClick={() => start(false)}>
-                  <strong>Diagram only</strong>
+                  <strong>Design only</strong>
                   Draw and label the process. No flow rates or complete
                   specifications needed.
                 </button>
@@ -693,7 +742,7 @@ export default function Page() {
                 </button>
               </div>
               <p>
-                You can switch at any time from the top bar, or{" "}
+                You can switch at any time with the Design / Calculate switch, or{" "}
                 <button
                   className="link-button"
                   onClick={() =>
@@ -709,7 +758,7 @@ export default function Page() {
           {!p.blocks.length && started && (
             <div className="empty">
               <h1>Add your first feed.</h1>
-              <p>Use the block library, or start here.</p>
+              <p>Use the units on the left, or start here.</p>
               <button onClick={() => add("Feed")}>+ Add a feed</button>
             </div>
           )}
@@ -720,7 +769,9 @@ export default function Page() {
         >
           <div className="panel-heading">
             <div className="eyebrow">
-              {block ? block.kind.toUpperCase() : "MATERIAL STREAM"}
+              {block
+                ? blockDefinitions[block.kind].label.toUpperCase()
+                : "MATERIAL STREAM"}
             </div>
             <button
               aria-label="Close properties"

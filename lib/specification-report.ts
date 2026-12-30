@@ -36,6 +36,7 @@ const labels: Record<string, string> = {
   purityGoals: "Purity goals",
   separationMethod: "Separation method",
   catalyst: "Catalyst declaration",
+  assumedValues: "Values you chose as assumptions",
 };
 export function readableSpecifications(block: Block, project: Project) {
   const name = (key: string) =>

@@ -10,6 +10,8 @@ const limit = z.object({
 });
 export const blockDefinitionSchema = z
   .object({
+    /** Name shown to students; the stored block kind is unchanged. */
+    label: z.string().min(1),
     icon: z.string().min(1),
     summary: z.string().min(1),
     connections: z.object({ inlets: limit, outlets: limit }).strict(),
@@ -23,7 +25,10 @@ export type BlockDefinition = z.infer<typeof blockDefinitionSchema>;
 export const blockDefinitions = z
   .record(z.enum(kinds), blockDefinitionSchema)
   .parse(data) as Record<(typeof kinds)[number], BlockDefinition>;
-export function describeConnections({ inlets, outlets }: BlockDefinition["connections"]) {
+export function describeConnections({
+  inlets,
+  outlets,
+}: BlockDefinition["connections"]) {
   const range = (l: z.infer<typeof limit>, noun: string) =>
     l.max === 0
       ? `no ${noun}s`
@@ -33,4 +38,13 @@ export function describeConnections({ inlets, outlets }: BlockDefinition["connec
           ? `${l.min} ${noun}${l.min === 1 ? "" : "s"}`
           : `${l.min}–${l.max} ${noun}s`;
   return `${range(inlets, "inlet")}, ${range(outlets, "outlet")}`;
+}
+/** Matches a library search against the student-facing label or the stored kind. */
+export function matchesSearch(kind: (typeof kinds)[number], query: string) {
+  const q = query.trim().toLowerCase();
+  return (
+    !q ||
+    kind.toLowerCase().includes(q) ||
+    blockDefinitions[kind].label.toLowerCase().includes(q)
+  );
 }
