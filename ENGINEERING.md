@@ -19,6 +19,15 @@ References reviewed: `PreSim-Product-Spec-v001.pdf` (5 pages) and `Unit Oop Defi
 
 `lib/block-definitions.json` holds one JSON definition per block type: its allowed inlet and outlet counts, the specification fields it uses, its explicit assumptions, and its calculation rules in plain language. It is validated against the specification schema when loaded (`lib/block-definitions.ts`). The block library and the properties panel's "How a … block works" section read from it. `lib/block-definitions.test.ts` checks the connection limits against the engine's actual behavior. The engine in `lib/engine.ts` remains the authority for calculations; the JSON describes it and does not drive it.
 
+## v2 additions and scope
+
+The v2 product notes (`PreSim-Product-Spec -v2.pdf`, 2026-12-30) add a title-and-goal sheet, a stage tracker, larger unit tiles and entry box, a Get Started box, and help for students who do not know a conversion or separation efficiency. Decisions made with the user:
+
+- Unknown conversions, recoveries and pressure drops are handled by rule-of-thumb reference ranges (`lib/reference-ranges.ts`) that the student chooses from. The chosen value is recorded as the student's assumption and is not a prediction; v1's rule that users specify conversion and separation still holds, and no AI is involved.
+- Energy Balance and PFD appear in the stage tracker as coming later. No energy balance or PFD features were added.
+- The title-and-goal sheet is a form; AI may fill it from the student's description for review, using only what the description states.
+- Goals are recorded, not evaluated against results.
+
 ## Equations and units
 
 Canonical user units are kg/h or mol/h, composition fractions on the corresponding mass or molar basis, °C, bar absolute for pressure, bar for pressure drop, and kW for user-declared heat duty. Component molecular weights are g/mol. Thus n_i [mol/h] = m_i [kg/h] × 1000 / MW_i [g/mol]. Conversion back uses m_i = n_i × MW_i / 1000. Missing molecular weights block a requested conversion; no lookup or inferred value is inserted.
