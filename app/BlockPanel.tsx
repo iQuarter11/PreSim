@@ -5,8 +5,12 @@ import { Block, Project, calculate } from "../lib/model";
 import { draftProject } from "../lib/draft";
 import { specificationReport } from "../lib/specification-report";
 import SpecEditor from "./SpecEditor";
+import ReferenceRanges from "./ReferenceRanges";
 import { displayStatus, statusClass } from "../lib/result-view";
-import { blockDefinitions, describeConnections } from "../lib/block-definitions";
+import {
+  blockDefinitions,
+  describeConnections,
+} from "../lib/block-definitions";
 import BalanceResult from "./BalanceResult";
 /** Properties of the selected block. Remount (by key) when the saved block changes. */
 export default function BlockPanel({
@@ -40,6 +44,7 @@ export default function BlockPanel({
     if (initial.stale) onDiscard();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const [editorKey, setEditorKey] = useState(0);
   const setName = (value: string) => {
     setNameState(value);
     onDraft(value, spec);
@@ -87,7 +92,9 @@ export default function BlockPanel({
       )}
       {result?.flows && <BalanceResult result={result} />}
       <h3>Your specifications</h3>
-      <p className="muted">Values you entered. Calculated values appear above.</p>
+      <p className="muted">
+        Values you entered. Calculated values appear above.
+      </p>
       <dl className="spec-list">
         {report.specified.map((item) => (
           <div key={item.label}>
@@ -111,15 +118,25 @@ export default function BlockPanel({
         )}
         {initial.stale && (
           <p className="incomplete" role="status">
-            This block changed after you started editing it, so your
-            unapplied changes were not restored over the newer values.
+            This block changed after you started editing it, so your unapplied
+            changes were not restored over the newer values.
           </p>
         )}
         <label>
           Block name
           <input value={name} onChange={(e) => setName(e.target.value)} />
         </label>
+        <ReferenceRanges
+          block={currentBlock}
+          project={current}
+          onSpec={(next) => {
+            setSpec(JSON.stringify(next));
+            // Reload the form fields so they show the chosen value.
+            setEditorKey((k) => k + 1);
+          }}
+        />
         <SpecEditor
+          key={editorKey}
           block={currentBlock}
           project={current}
           value={spec}
@@ -154,7 +171,9 @@ export default function BlockPanel({
         </div>
       </form>
       <details className="block-definition">
-        <summary>How a {block.kind} block works</summary>
+        <summary>
+          How a {blockDefinitions[block.kind].label} block works
+        </summary>
         <p>
           <strong>Connections:</strong>{" "}
           {describeConnections(blockDefinitions[block.kind].connections)}.

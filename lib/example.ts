@@ -2,6 +2,19 @@ import { Project } from "./model";
 export const example: Project = {
   schemaVersion: 2,
   name: "Glycerol feed · split & recombine",
+  brief: {
+    mission:
+      "Practice material balances on a crude glycerol stream: split it, recombine it and warm it to 80 °C without losing any component.",
+    inputs: ["crude glycerol (glycerol, water, methanol, FFAs)"],
+    outputs: ["warmed glycerol product"],
+    goals: [
+      {
+        metric: "recovery",
+        target: "100% of every component reaches the product",
+      },
+      { metric: "other", target: "Product at 80 °C" },
+    ],
+  },
   blocks: [
     {
       id: "feed",
