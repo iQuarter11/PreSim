@@ -62,7 +62,7 @@ These fields illustrate alternative exact constraints and a nonbinding goal; the
 - Minimum/maximum purity values remain goals, not exact equations. Arbitrary inequality-constrained flowsheet solving and active-bound optimization are not implemented.
 - Retained catalyst has zero net reaction consumption. Carried catalyst must be an inlet component. Nonzero physical catalyst loss remains unsupported without a material destination; catalyst deactivation is not material disappearance.
 - Recycles can be drawn and persisted but all calculations depending on a cycle are unsupported. Unknown upstream data outside a cycle is incomplete/awaiting recalculation, not mislabeled as a recycle.
-- The product PDF's public-AI request-limits requirement applies before public AI exposure. This task has not deployed or publicly exposed the app. Public operation still needs authentication/access policy, persistent rate limits, usage accounting, and deployment review.
+- The product PDF requires request limits and usage tracking for public AI access. Both AI routes now enforce a per-client window and a server-wide daily cap and log token usage per request (`lib/ai-limits.ts`). These counts live in one server process's memory. The app has not been deployed or publicly exposed; public operation still needs an access policy, a shared store for limits and usage across instances, and deployment review.
 - No energy balances, phase equilibrium, kinetics, separator feasibility predictions, PFD symbols, equipment sizing, or public deployment were added.
 
 ## Delivery limits

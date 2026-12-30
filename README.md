@@ -27,6 +27,8 @@ Copy `.env.example` to `.env.local` and populate it yourself. Never use a `NEXT_
 - `NEXTAUTH_SECRET`: generate a random session secret, for example with `openssl rand -base64 32`.
 - `PRESIM_DATA_DIR`: optional absolute path to a private writable persistent directory. Default is `.presim-data` under the repository, ignored by Git. This is a real server-side filesystem store, suitable for a single Node server with a persistent disk. It is not a managed cloud database and must not be placed on ephemeral serverless storage. Back up this directory yourself.
 
+- `PRESIM_AI_REQUESTS_PER_CLIENT`, `PRESIM_AI_CLIENT_WINDOW_MINUTES`, `PRESIM_AI_REQUESTS_PER_DAY`: optional AI request limits. Defaults are 20 requests per client every 10 minutes and 300 requests per day for the whole server, shared by `/api/interpret` and `/api/guidance`. Requests over a limit get HTTP 429 with a plain message; manual editing and calculations keep working. Each AI request logs an `[ai-usage]` line with the route, a short hash of the client address (never the address itself), and the token counts OpenAI reports. Counts are kept in server memory and reset when the server restarts, which suits a single Node server; several server instances would need a shared store.
+
 Google OAuth authorized JavaScript origin: `http://localhost:3000`.
 Google OAuth authorized redirect URI: `http://localhost:3000/api/auth/callback/google`.
 If using 127.0.0.1, configure matching values and register that callback separately. Restart Next.js after changing environment variables. For eventual hosting, replace these URLs with the HTTPS app origin and register the corresponding callback; public deployment is outside this task.
