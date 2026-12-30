@@ -45,3 +45,11 @@ export function parseList(text: string) {
     .map((s) => s.trim())
     .filter(Boolean);
 }
+
+/** What the model must return: a proposed title-and-goal sheet for the student to review. */
+export const proposedBriefSchema = z
+  .object({
+    title: z.string().min(1).max(120),
+    brief: briefSchema,
+  })
+  .strict();

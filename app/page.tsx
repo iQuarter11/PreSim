@@ -373,6 +373,7 @@ export default function Page() {
           brief={p.brief}
           editing={editingBrief}
           setEditing={setEditingBrief}
+          aiReady={configuration.ai}
           onSave={(name, brief) => commit({ ...p, name, brief })}
         />
         <StageTracker calculating={mode} onChange={setMode} />

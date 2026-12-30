@@ -1368,3 +1368,17 @@ header {
   text-decoration: underline;
   font-size: 11px;
 }
+.brief-ai {
+  background: #f4fbfa;
+  border: 1px solid #cfe5e3;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.brief-ai .brief-textarea {
+  height: 64px;
+}
+.brief-ai p {
+  margin: 8px 0 0;
+  font-size: 12px;
+}

@@ -9,7 +9,9 @@ export default function ProjectBrief({
   onSave,
   editing,
   setEditing,
+  aiReady,
 }: {
+  aiReady: boolean | null;
   name: string;
   brief?: Brief;
   onSave: (name: string, brief: Brief) => boolean;
@@ -62,6 +64,7 @@ export default function ProjectBrief({
       )}
       {editing && (
         <BriefEditor
+          aiReady={aiReady}
           name={name}
           brief={brief}
           onCancel={() => setEditing(false)}
@@ -75,11 +78,13 @@ export default function ProjectBrief({
 }
 
 function BriefEditor({
+  aiReady,
   name,
   brief,
   onSave,
   onCancel,
 }: {
+  aiReady: boolean | null;
   name: string;
   brief?: Brief;
   onSave: (name: string, brief: Brief) => void;
@@ -92,6 +97,35 @@ function BriefEditor({
   const [goals, setGoals] = useState<Goal[]>(
     brief?.goals?.length ? brief.goals : [{ metric: "purity", target: "" }],
   );
+  const [description, setDescription] = useState("");
+  const [filling, setFilling] = useState(false);
+  const [fillNote, setFillNote] = useState("");
+  async function fillWithAI() {
+    setFilling(true);
+    setFillNote("");
+    try {
+      const r = await fetch("/api/brief", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description }),
+      });
+      const v = await r.json();
+      if (!r.ok) throw Error(v.error);
+      const b: Brief = v.brief;
+      setTitle(v.title);
+      setMission(b.mission ?? "");
+      setInputs((b.inputs ?? []).join(", "));
+      setOutputs((b.outputs ?? []).join(", "));
+      setGoals(b.goals?.length ? b.goals : [{ metric: "purity", target: "" }]);
+      setFillNote(
+        "Filled in from your description. Check every field and correct anything wrong before saving.",
+      );
+    } catch (e) {
+      setFillNote((e as Error).message);
+    } finally {
+      setFilling(false);
+    }
+  }
   return (
     <div className="modal-backdrop">
       <form
@@ -119,6 +153,35 @@ function BriefEditor({
         <p className="muted">
           You can change this at any time as the design develops.
         </p>
+        <div className="brief-ai">
+          <label>
+            Describe it in your own words (optional)
+            <textarea
+              className="brief-textarea"
+              value={description}
+              placeholder="e.g. We need to purify crude glycerol from a biodiesel plant to 99.5% for pharmaceutical use, recovering methanol for reuse."
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={!description.trim() || filling || aiReady === false}
+            onClick={() => void fillWithAI()}
+          >
+            {filling ? "Filling in…" : "Fill in the fields with AI"}
+          </button>
+          {aiReady === false && (
+            <span className="muted">
+              {" "}
+              AI is not set up on this server; fill in the fields below.
+            </span>
+          )}
+          {fillNote && (
+            <p className="incomplete" role="status">
+              {fillNote}
+            </p>
+          )}
+        </div>
         <label>
           Title
           <input
