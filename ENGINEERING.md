@@ -15,6 +15,10 @@ References reviewed: `PreSim-Product-Spec-v001.pdf` (5 pages) and `Unit Oop Defi
 | Product                                               | Product spec 3       | Endpoint; no outgoing material streams; incoming material displayed unchanged                                                                                                                                                                                | Example workflow and pass-through tests                                                                                                                                 |
 | Editor, structured actions, stale results, and saving | Product spec 2–5     | Stable process IDs, schema validation, diagram/calculation modes, amber/red statuses, downstream recalculation/unresolved states, manual editor, action preview/apply/undo/redo, JSON roundtrip, recycle-dependent unsupported status                        | Schema/action tests and local browser checks                                                                                                                            |
 
+## Block definitions
+
+`lib/block-definitions.json` holds one JSON definition per block type: its allowed inlet and outlet counts, the specification fields it uses, its explicit assumptions, and its calculation rules in plain language. It is validated against the specification schema when loaded (`lib/block-definitions.ts`). The block library and the properties panel's "How a … block works" section read from it. `lib/block-definitions.test.ts` checks the connection limits against the engine's actual behavior. The engine in `lib/engine.ts` remains the authority for calculations; the JSON describes it and does not drive it.
+
 ## Equations and units
 
 Canonical user units are kg/h or mol/h, composition fractions on the corresponding mass or molar basis, °C, bar absolute for pressure, bar for pressure drop, and kW for user-declared heat duty. Component molecular weights are g/mol. Thus n_i [mol/h] = m_i [kg/h] × 1000 / MW_i [g/mol]. Conversion back uses m_i = n_i × MW_i / 1000. Missing molecular weights block a requested conversion; no lookup or inferred value is inserted.
@@ -58,7 +62,7 @@ These fields illustrate alternative exact constraints and a nonbinding goal; the
 - Minimum/maximum purity values remain goals, not exact equations. Arbitrary inequality-constrained flowsheet solving and active-bound optimization are not implemented.
 - Retained catalyst has zero net reaction consumption. Carried catalyst must be an inlet component. Nonzero physical catalyst loss remains unsupported without a material destination; catalyst deactivation is not material disappearance.
 - Recycles can be drawn and persisted but all calculations depending on a cycle are unsupported. Unknown upstream data outside a cycle is incomplete/awaiting recalculation, not mislabeled as a recycle.
-- The product PDF's public-AI request-limits requirement applies before public AI exposure. This task has not deployed or publicly exposed the app. Public operation still needs authentication/access policy, persistent rate limits, usage accounting, and deployment review.
+- The product PDF requires request limits and usage tracking for public AI access. Both AI routes now enforce a per-client window and a server-wide daily cap and log token usage per request (`lib/ai-limits.ts`). These counts live in one server process's memory. The app has not been deployed or publicly exposed; public operation still needs an access policy, a shared store for limits and usage across instances, and deployment review.
 - No energy balances, phase equilibrium, kinetics, separator feasibility predictions, PFD symbols, equipment sizing, or public deployment were added.
 
 ## Delivery limits

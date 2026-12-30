@@ -15,7 +15,7 @@ Open http://localhost:3000. Choose **Diagram only** or **With material balances*
 
 Add blocks by clicking the library or dragging onto the canvas. Drag right-hand source handles to left-hand target handles. Select blocks/streams to rename them, edit specifications, inspect results, or delete them. Form values are drafts until **Apply specifications**. Component flows and compositions use named editable rows. Unit properties open in the properties panel. Undo restores the previous process snapshot, including applied interpreted actions and replacements; Redo restores undone snapshots.
 
-**Save** keeps the project in this browser; **Projects** lists, reopens, and deletes saved copies. Edits are not saved automatically, and browser storage is lost if site data is cleared, so use Export JSON for backups. The diagram/calculation choice is saved with the project. Import validates schema version, IDs, connections, positions, and specifications. Account saving, also under **Projects**, is authenticated and stores one current project per Google account.
+**Save** keeps the project in this browser; **Projects** lists, reopens, and deletes saved copies. The working project is also written to this browser after every change and restored when the page is refreshed or reopened; this working copy is not listed under **Projects**, and choosing **New** replaces it. Browser storage is lost if site data is cleared, and two tabs share one working copy, so use Save or Export JSON for copies you want to keep. The diagram/calculation choice is saved with the project. Import validates schema version, IDs, connections, positions, and specifications. Account saving, also under **Projects**, is authenticated and stores one current project per Google account.
 
 ## Credentials and persistent storage
 
@@ -26,6 +26,8 @@ Copy `.env.example` to `.env.local` and populate it yourself. Never use a `NEXT_
 - `NEXTAUTH_URL`: `http://localhost:3000` during development. Use the same hostname in the browser.
 - `NEXTAUTH_SECRET`: generate a random session secret, for example with `openssl rand -base64 32`.
 - `PRESIM_DATA_DIR`: optional absolute path to a private writable persistent directory. Default is `.presim-data` under the repository, ignored by Git. This is a real server-side filesystem store, suitable for a single Node server with a persistent disk. It is not a managed cloud database and must not be placed on ephemeral serverless storage. Back up this directory yourself.
+
+- `PRESIM_AI_REQUESTS_PER_CLIENT`, `PRESIM_AI_CLIENT_WINDOW_MINUTES`, `PRESIM_AI_REQUESTS_PER_DAY`: optional AI request limits. Defaults are 20 requests per client every 10 minutes and 300 requests per day for the whole server, shared by `/api/interpret` and `/api/guidance`. Requests over a limit get HTTP 429 with a plain message; manual editing and calculations keep working. Each AI request logs an `[ai-usage]` line with the route, a short hash of the client address (never the address itself), and the token counts OpenAI reports. Counts are kept in server memory and reset when the server restarts, which suits a single Node server; several server instances would need a shared store.
 
 Google OAuth authorized JavaScript origin: `http://localhost:3000`.
 Google OAuth authorized redirect URI: `http://localhost:3000/api/auth/callback/google`.
@@ -76,7 +78,7 @@ The product PDF defers accounts/cloud storage and describes unsigned local saves
 
 During Google sign-in, the working project is held temporarily in the current tab's session storage and restored on return. This prevents OAuth navigation from discarding unsigned edits; it is not an account save. Open Projects and select Save to account after returning.
 
-Dependency audit: production dependencies have no reported npm advisories. The full audit reports five high-severity development-only findings in the Next.js ESLint/fast-glob/micromatch/braces chain; npm's proposed remediation downgrades the framework lint config across major versions, so it has not been applied. These tools are used for local linting, not runtime material calculations.
+Dependency audit (2026-12-30): Next.js 16.4.2 had moderate-severity npm advisories (cache disclosure and poisoning, image-optimization SVG bypass, Edge-runtime cookie exposure, and response injection in self-hosted apps). The project now uses Next.js 16.5.3 and `eslint-config-next` 16.5.3, and `npm audit --omit=dev` reports no production advisories. The full audit still reports nine development-only findings (one critical in `cross-spawn`, eight moderate in `minimatch`, `semver` and the `typescript-eslint` packages), all reached through ESLint. npm reports non-breaking fixes for them; they have not been applied yet. These tools are used for local linting, not for the running app or its material calculations.
 
 ### Variable separator outlets
 
@@ -92,7 +94,7 @@ New units connect from the most recently added block's available output to their
 
 ### Guided unit specifications and visual action review
 
-Click a block to show its properties panel: validation status, results, recorded specifications, and the editable form. Click its status badge, or **Open guided window** in the panel, to open its unit-operation window. The window shows the block, editable named fields, an authoritative validation report, currently recorded specifications, and a server-side AI specification coach. Feed composition/flow inputs use component rows; separator inputs use named streams. Stream selection opens its inspector in the same panel.
+Click a block to show its properties panel: validation status, calculated results, the explicit assumptions behind them, your recorded specifications, and the editable form. Assumptions (such as zero pressure drop or unchanged splitter conditions) are listed separately from amber warnings. Statuses are calculated, incomplete (amber), invalid or conflicting (red), unsupported, and awaiting recalculation for blocks waiting on an unresolved upstream block. Click its status badge, or **Open guided window** in the panel, to open its unit-operation window. The window shows the block, editable named fields, an authoritative validation report, currently recorded specifications, and a server-side AI specification coach. Feed composition/flow inputs use component rows; separator inputs use named streams. Stream selection opens its inspector in the same panel.
 
 The coach automatically explains the saved unit when opened, asks focused questions, and suggests which inputs to supply. Draft validation updates immediately. Refresh AI guidance to explain draft values before saving; a visible note identifies advice that refers to earlier values. Missing inlet connections are distinguished from missing material DOF; outlet destinations are optional. The coach cannot assign statuses, change numeric results, choose conversions/recoveries, or apply assumptions. Guidance requires the server API key; manual editing and validation continue if guidance is unavailable. Repeated openings reuse matching advice during the browser session.
 

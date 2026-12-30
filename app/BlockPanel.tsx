@@ -1,9 +1,12 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { PanelDraft, restoreDraft } from "../lib/panel-drafts";
 import { Block, Project, calculate } from "../lib/model";
 import { draftProject } from "../lib/draft";
 import { specificationReport } from "../lib/specification-report";
 import SpecEditor from "./SpecEditor";
+import { displayStatus, statusClass } from "../lib/result-view";
+import { blockDefinitions, describeConnections } from "../lib/block-definitions";
 import BalanceResult from "./BalanceResult";
 /** Properties of the selected block. Remount (by key) when the saved block changes. */
 export default function BlockPanel({
@@ -13,6 +16,9 @@ export default function BlockPanel({
   onApply,
   onGuide,
   onDelete,
+  drafts,
+  onDraft,
+  onDiscard,
 }: {
   block: Block;
   project: Project;
@@ -20,18 +26,39 @@ export default function BlockPanel({
   onApply: (p: Project) => boolean;
   onGuide: () => void;
   onDelete: () => void;
+  /** Unapplied edits kept per block, so selecting another block does not lose them. */
+  drafts: Record<string, PanelDraft>;
+  onDraft: (name: string, spec: string) => void;
+  onDiscard: () => void;
 }) {
   const savedSpec = JSON.stringify(block.spec);
-  const [name, setName] = useState(block.name),
-    [spec, setSpec] = useState(savedSpec);
+  const [initial] = useState(() => restoreDraft(drafts, block));
+  const [name, setNameState] = useState(initial.name),
+    [spec, setSpecState] = useState(initial.spec);
+  useEffect(() => {
+    // Reported once in the panel, then dropped so the canvas stops flagging it.
+    if (initial.stale) onDiscard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const setName = (value: string) => {
+    setNameState(value);
+    onDraft(value, spec);
+  };
+  const setSpec = (value: string) => {
+    setSpecState(value);
+    onDraft(name, value);
+  };
   const draft = useMemo(
     () => draftProject(project, block.id, name, spec),
     [project, block.id, name, spec],
   );
   const current = draft.success ? draft.data : project;
   const currentBlock = current.blocks.find((b) => b.id === block.id)!;
-  const changed =
-    name !== block.name || JSON.stringify(JSON.parse(spec)) !== savedSpec;
+  let sameSpec = false;
+  try {
+    sameSpec = JSON.stringify(JSON.parse(spec)) === savedSpec;
+  } catch {}
+  const changed = name !== block.name || !sameSpec;
   const result = useMemo(
     () => (calculating ? calculate(project)[block.id] : undefined),
     [calculating, project, block.id],
@@ -43,9 +70,12 @@ export default function BlockPanel({
   return (
     <>
       {result && result.status !== "calculated" && (
-        <section className={`panel-status ${result.status}`} role="status">
+        <section
+          className={`panel-status ${statusClass(displayStatus(result))}`}
+          role="status"
+        >
           <strong>
-            {result.status}
+            {displayStatus(result)}
             {result.dof !== undefined ? ` · Material DOF ${result.dof}` : ""}
           </strong>
           <p>{result.message}</p>
@@ -56,7 +86,8 @@ export default function BlockPanel({
         </section>
       )}
       {result?.flows && <BalanceResult result={result} />}
-      <h3>Recorded specifications</h3>
+      <h3>Your specifications</h3>
+      <p className="muted">Values you entered. Calculated values appear above.</p>
       <dl className="spec-list">
         {report.specified.map((item) => (
           <div key={item.label}>
@@ -72,6 +103,18 @@ export default function BlockPanel({
         }}
       >
         <h3>Edit</h3>
+        {initial.kept && changed && (
+          <p className="incomplete" role="status">
+            Your unapplied changes to this block were kept. Apply them or
+            discard them.
+          </p>
+        )}
+        {initial.stale && (
+          <p className="incomplete" role="status">
+            This block changed after you started editing it, so your
+            unapplied changes were not restored over the newer values.
+          </p>
+        )}
         <label>
           Block name
           <input value={name} onChange={(e) => setName(e.target.value)} />
@@ -96,8 +139,37 @@ export default function BlockPanel({
           >
             Apply specifications
           </button>
+          {changed && (
+            <button
+              type="button"
+              onClick={() => {
+                setNameState(block.name);
+                setSpecState(savedSpec);
+                onDiscard();
+              }}
+            >
+              Discard changes
+            </button>
+          )}
         </div>
       </form>
+      <details className="block-definition">
+        <summary>How a {block.kind} block works</summary>
+        <p>
+          <strong>Connections:</strong>{" "}
+          {describeConnections(blockDefinitions[block.kind].connections)}.
+        </p>
+        <ul>
+          {blockDefinitions[block.kind].calculation.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+        {blockDefinitions[block.kind].assumptions.map((a) => (
+          <p key={a} className="muted">
+            Assumption: {a}
+          </p>
+        ))}
+      </details>
       <div className="panel-actions">
         <button type="button" onClick={onGuide}>
           Open guided window

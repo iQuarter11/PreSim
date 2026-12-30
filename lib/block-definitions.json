@@ -1,0 +1,115 @@
+{
+  "Feed": {
+    "icon": "↗",
+    "summary": "Define source material",
+    "connections": {
+      "inlets": { "min": 0, "max": 0 },
+      "outlets": { "min": 1, "max": 1 }
+    },
+    "specifications": ["basis", "components", "total", "composition", "flows", "temperature", "pressure", "phase"],
+    "assumptions": [],
+    "calculation": [
+      "Material DOF is the rank deficit for the declared components.",
+      "C component flows, or a total plus C−1 independent composition fractions, close the feed.",
+      "Flows must be nonnegative, fractions must sum to 1, and redundant values must agree.",
+      "A zero-flow feed has undefined composition."
+    ]
+  },
+  "Reaction": {
+    "icon": "⚗",
+    "summary": "Specify a conversion",
+    "connections": {
+      "inlets": { "min": 1, "max": 1 },
+      "outlets": { "min": 1, "max": 1 }
+    },
+    "specifications": ["stoichiometry", "reactant", "conversion", "extent", "catalyst", "temperature", "pressure", "phase"],
+    "assumptions": [
+      "The specified conversion or extent is assumed; it is not predicted from catalyst, kinetics or operating conditions."
+    ],
+    "calculation": [
+      "Single reaction: ξ = X · n_A,in / (−ν_A), and n_i,out = n_i,in + ν_i · ξ.",
+      "Conversion must be between 0 and 1, the selected reactant must be present, and co-reactants must be sufficient.",
+      "Elements and charge must balance using the component definitions you supply.",
+      "Species not in the reaction pass through unchanged."
+    ]
+  },
+  "Mixer": {
+    "icon": "⋈",
+    "summary": "Combine material streams",
+    "connections": {
+      "inlets": { "min": 2, "max": null },
+      "outlets": { "min": 1, "max": 1 }
+    },
+    "specifications": ["basis", "temperature", "pressure", "phase"],
+    "assumptions": [],
+    "calculation": [
+      "Component flows of all inlets are summed.",
+      "Inlets on different bases are converted only with molecular weights you supply.",
+      "Pressure mismatches are flagged; a pressure increase is rejected.",
+      "Outlet temperature and phase are not predicted."
+    ]
+  },
+  "Splitter": {
+    "icon": "⑂",
+    "summary": "Divide a material stream",
+    "connections": {
+      "inlets": { "min": 1, "max": 1 },
+      "outlets": { "min": 2, "max": null }
+    },
+    "specifications": ["splits", "splitRatios", "outletTotals"],
+    "assumptions": [
+      "Recorded inlet temperature and pressure are inherited by every outlet under an explicit no-change assumption."
+    ],
+    "calculation": [
+      "Every component is divided in the same fraction.",
+      "N−1 independent split fractions determine N outlets.",
+      "Ratios are normalized; exact outlet totals must be consistent."
+    ]
+  },
+  "Separation": {
+    "icon": "▤",
+    "summary": "Declare component recovery",
+    "connections": {
+      "inlets": { "min": 1, "max": 1 },
+      "outlets": { "min": 2, "max": 100 }
+    },
+    "specifications": ["basis", "outletCount", "recoveries", "outletFlows", "outletPurities", "outletSplits", "outletTotals", "purityGoals", "separationMethod", "temperature", "pressure"],
+    "assumptions": [],
+    "calculation": [
+      "Component conservation plus your exact recoveries, outlet flows, purities, totals and splits.",
+      "Initial material DOF is C(N−1); redundant and conflicting constraints are reported.",
+      "Purity goals are checked after solving and do not close DOF.",
+      "Physical feasibility of the separation is not assessed."
+    ]
+  },
+  "Heating/Cooling": {
+    "icon": "♨",
+    "summary": "Record thermal conditions",
+    "connections": {
+      "inlets": { "min": 1, "max": 1 },
+      "outlets": { "min": 1, "max": 1 }
+    },
+    "specifications": ["thermalMode", "temperature", "pressureDrop", "duty", "utility", "phase"],
+    "assumptions": [
+      "If no pressure drop is entered, it is assumed to be zero bar."
+    ],
+    "calculation": [
+      "Material passes through unchanged.",
+      "Outlet pressure is inlet pressure minus the pressure drop, and must stay positive.",
+      "Target temperature and duty are recorded, not calculated; outlet phase is not predicted."
+    ]
+  },
+  "Product": {
+    "icon": "◎",
+    "summary": "Mark a process endpoint",
+    "connections": {
+      "inlets": { "min": 1, "max": 1 },
+      "outlets": { "min": 0, "max": 0 }
+    },
+    "specifications": [],
+    "assumptions": [],
+    "calculation": [
+      "Shows the incoming stream's material unchanged; it has no outgoing streams."
+    ]
+  }
+}

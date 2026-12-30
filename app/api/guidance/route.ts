@@ -1,4 +1,5 @@
 import { projectSchema } from "../../../lib/model";
+import { aiLimiter, clientKey, limitedResponse } from "../../../lib/ai-limits";
 import {
   guidanceSchema,
   specificationReport,
@@ -19,6 +20,9 @@ export async function POST(req: Request) {
         },
         { status: 503 },
       );
+    const client = clientKey(req);
+    const limit = aiLimiter.check(client);
+    if (!limit.ok) return limitedResponse(limit, { report });
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       signal: AbortSignal.timeout(30000),
@@ -55,6 +59,7 @@ export async function POST(req: Request) {
       );
     }
     const data = await response.json();
+    aiLimiter.record("guidance", client, data.usage);
     const raw = data.output
       ?.flatMap(
         (o: { content?: { type: string; text?: string }[] }) => o.content || [],

@@ -2,6 +2,7 @@ import { parseAIAction } from "../../../lib/ai-action";
 import { z } from "zod";
 import { previewAction } from "../../../lib/actions";
 import { projectSchema, specSchema } from "../../../lib/model";
+import { aiLimiter, clientKey, limitedResponse } from "../../../lib/ai-limits";
 export async function POST(req: Request) {
   if (!process.env.OPENAI_API_KEY)
     return Response.json(
@@ -20,6 +21,9 @@ export async function POST(req: Request) {
       body.request.length > 4000
     )
       throw Error("Describe a process change using 1–4000 characters.");
+    const client = clientKey(req);
+    const limit = aiLimiter.check(client);
+    if (!limit.ok) return limitedResponse(limit);
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
@@ -60,6 +64,7 @@ export async function POST(req: Request) {
       );
     }
     const data = await response.json();
+    aiLimiter.record("interpret", client, data.usage);
     const raw = data.output
       ?.flatMap((o: any) => o.content || [])
       .find((c: any) => c.type === "output_text")?.text;

@@ -18,6 +18,11 @@ import { outletAssignments, separationOutletCount } from "../lib/outlets";
 import { previewAction } from "../lib/actions";
 import BalanceResult from "./BalanceResult";
 import { nextBlockPosition } from "../lib/placement";
+import { movedProject, Positions, withPositions } from "../lib/drag";
+import { clearDraft, PanelDrafts, updateDrafts } from "../lib/panel-drafts";
+import { readAutosave, writeAutosave } from "../lib/autosave";
+import { displayStatus, statusClass } from "../lib/result-view";
+import { blockDefinitions } from "../lib/block-definitions";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import {
@@ -71,6 +76,30 @@ export default function Page() {
     ai: null as boolean | null,
     save: false,
   });
+  // Restore the working copy after a refresh, then keep it written after every change.
+  const [autosaveReady, setAutosaveReady] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = readAutosave(localStorage);
+      if (saved) {
+        /* eslint-disable react-hooks/set-state-in-effect -- browser storage is only readable after hydration */
+        setP(saved.project);
+        setMode(saved.calculations);
+        setStarted(true);
+        setNotice(
+          "Your unsaved work was restored from this browser. Use Save or Export JSON to keep a named copy.",
+        );
+      }
+    } catch {}
+    setAutosaveReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  useEffect(() => {
+    if (!autosaveReady) return;
+    try {
+      writeAutosave(localStorage, p, mode);
+    } catch {}
+  }, [p, mode, autosaveReady]);
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
@@ -95,6 +124,10 @@ export default function Page() {
       .catch(() => {});
   }, []);
   const results = useMemo(() => calculate(p), [p]);
+  // Live positions while dragging; committed as one undoable edit on release.
+  const [dragging, setDragging] = useState<Positions>({});
+  const shown = useMemo(() => withPositions(p, dragging), [p, dragging]);
+  const [drafts, setDrafts] = useState<PanelDrafts>({});
   const block = p.blocks.find((b) => b.id === selected),
     stream = p.streams.find((s) => s.id === selected);
   function commit(next: Project) {
@@ -396,7 +429,7 @@ export default function Page() {
           />
           {kinds
             .filter((k) => k.toLowerCase().includes(search.toLowerCase()))
-            .map((k, i) => (
+            .map((k) => (
               <button
                 className="library"
                 key={k}
@@ -404,24 +437,10 @@ export default function Page() {
                 onDragStart={(e) => e.dataTransfer.setData("block", k)}
                 onClick={() => add(k)}
               >
-                <span className="icon">
-                  {["↗", "⚗", "⋈", "⑂", "▤", "♨", "◎"][i]}
-                </span>
+                <span className="icon">{blockDefinitions[k].icon}</span>
                 <span>
                   {k}
-                  <small>
-                    {
-                      [
-                        "Define source material",
-                        "Specify a conversion",
-                        "Combine material streams",
-                        "Divide a material stream",
-                        "Declare component recovery",
-                        "Record thermal conditions",
-                        "Mark a process endpoint",
-                      ][i]
-                    }
-                  </small>
+                  <small>{blockDefinitions[k].summary}</small>
                 </span>
                 <em>+</em>
               </button>
@@ -470,7 +489,7 @@ export default function Page() {
             edgeTypes={edgeTypes}
             minZoom={0.1}
             nodes={[
-              ...p.blocks.map((b) => ({
+              ...shown.blocks.map((b) => ({
                 id: b.id,
                 position: b.position,
                 style:
@@ -504,19 +523,24 @@ export default function Page() {
                     <div>
                       <small>{b.kind.toUpperCase()}</small>
                       <strong>{b.name}</strong>
+                      {drafts[b.id] && (
+                        <small className="unapplied">Unapplied edits</small>
+                      )}
                       <button
                         type="button"
-                        className={`node-status nodrag ${mode ? results[b.id]?.status : "diagram"}`}
-                        aria-label={`Open specifications for ${b.name}: ${mode ? results[b.id]?.status : "diagram"}`}
+                        className={`node-status nodrag ${mode && results[b.id] ? statusClass(displayStatus(results[b.id])) : "diagram"}`}
+                        aria-label={`Open specifications for ${b.name}: ${mode && results[b.id] ? displayStatus(results[b.id]) : "diagram"}`}
                       >
-                        {mode ? results[b.id]?.status : "diagram"}
+                        {mode && results[b.id]
+                          ? displayStatus(results[b.id])
+                          : "diagram"}
                       </button>
                     </div>
                   ),
                 },
                 type: "material",
               })),
-              ...openStreamNodes(p),
+              ...openStreamNodes(shown),
             ]}
             edges={p.streams.map((s) => ({
               ...s,
@@ -619,14 +643,21 @@ export default function Page() {
               });
             }}
             edgesReconnectable={true}
-            onNodeDragStop={(_, n) =>
-              commit({
-                ...p,
-                blocks: p.blocks.map((b) =>
-                  b.id === n.id ? { ...b, position: n.position } : b,
-                ),
-              })
-            }
+            onNodesChange={(changes) => {
+              const moving: Positions = {};
+              for (const c of changes)
+                if (c.type === "position" && c.dragging && c.position)
+                  moving[c.id] = c.position;
+              if (Object.keys(moving).length)
+                setDragging((d) => ({ ...d, ...moving }));
+            }}
+            onNodeDragStop={(_, _node, nodes) => {
+              const final: Positions = { ...dragging };
+              for (const n of nodes) final[n.id] = n.position;
+              setDragging({});
+              const next = movedProject(p, final);
+              if (next) commit(next);
+            }}
             onNodeClick={(event, n) => {
               const open = p.streams.find((s) => openEndpointId(s.id) === n.id);
               select(open?.id || n.id);
@@ -708,9 +739,19 @@ export default function Page() {
               block={block}
               project={p}
               calculating={mode}
-              onApply={commit}
+              onApply={(next) => {
+                const ok = commit(next);
+                if (ok) setDrafts((d) => clearDraft(d, block.id));
+                return ok;
+              }}
+              drafts={drafts}
+              onDraft={(name, spec) =>
+                setDrafts((d) => updateDrafts(d, block, name, spec))
+              }
+              onDiscard={() => setDrafts((d) => clearDraft(d, block.id))}
               onGuide={() => setGuideId(block.id)}
               onDelete={() => {
+                setDrafts((d) => clearDraft(d, block.id));
                 commit(removeBlock(p, block.id));
                 select("");
                 setPanel("canvas");
