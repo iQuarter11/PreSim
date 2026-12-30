@@ -1383,3 +1383,125 @@ header {
   margin: 8px 0 0;
   font-size: 12px;
 }
+
+/* ---- spacing pass: wider unit bank, compact project bar ---- */
+.stage-tracker {
+  display: block;
+}
+.stage {
+  height: auto;
+  min-height: 58px;
+}
+.project-bar {
+  padding: 10px 18px;
+  align-items: stretch;
+}
+.brief-card,
+.stage-tracker {
+  padding: 12px 18px;
+}
+.brief-heading h1 {
+  margin: 4px 0 0;
+}
+.brief-mission {
+  margin: 4px 0 8px;
+  -webkit-line-clamp: 1;
+}
+.workspace,
+.workspace.with-inspector {
+  grid-template-columns: 380px minmax(0, 1fr);
+}
+.workspace.with-inspector {
+  grid-template-columns: 380px minmax(0, 1fr) 340px;
+}
+.bank-scroll {
+  padding: 16px 20px 8px;
+}
+.ai.ai-entry {
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+.ai-entry textarea {
+  height: 76px;
+  margin: 8px 0;
+}
+.ai-entry .primary-button {
+  padding: 10px;
+}
+.block-grid {
+  gap: 12px;
+}
+.library.block-tile {
+  min-height: 96px;
+  padding: 12px 14px;
+}
+.block-tile strong {
+  margin-top: 8px;
+}
+.mode-switch {
+  padding: 10px 20px 12px;
+  gap: 10px;
+}
+.mode-switch button {
+  min-height: 0;
+  padding: 10px 12px;
+}
+.mode-switch strong {
+  font-size: 15px;
+}
+.mode-switch small {
+  margin-top: 3px;
+}
+@media (max-width: 1360px) {
+  .workspace,
+  .workspace.with-inspector {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+  .workspace.with-inspector {
+    grid-template-columns: 340px minmax(0, 1fr) 300px;
+  }
+}
+@media (max-width: 1100px) {
+  .workspace,
+  .workspace.with-inspector {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  .workspace.with-inspector {
+    grid-template-columns: 300px minmax(0, 1fr) 280px;
+  }
+  .block-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .workspace,
+  .workspace.with-inspector {
+    display: block;
+  }
+}
+/* The timeline fills its card, matching the height of the title section. */
+.stage-tracker {
+  display: flex;
+  flex-direction: column;
+}
+.stage-tracker ol {
+  flex: 1;
+  align-items: stretch;
+}
+.stage-tracker li {
+  display: flex;
+}
+.stage {
+  height: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 64px;
+}
+.stage strong {
+  font-size: 14px;
+}
+.stage small {
+  font-size: 11px;
+}
