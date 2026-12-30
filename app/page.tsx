@@ -22,6 +22,7 @@ import { movedProject, Positions, withPositions } from "../lib/drag";
 import { clearDraft, PanelDrafts, updateDrafts } from "../lib/panel-drafts";
 import { readAutosave, writeAutosave } from "../lib/autosave";
 import { displayStatus, statusClass } from "../lib/result-view";
+import { blockDefinitions } from "../lib/block-definitions";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import {
@@ -428,7 +429,7 @@ export default function Page() {
           />
           {kinds
             .filter((k) => k.toLowerCase().includes(search.toLowerCase()))
-            .map((k, i) => (
+            .map((k) => (
               <button
                 className="library"
                 key={k}
@@ -436,24 +437,10 @@ export default function Page() {
                 onDragStart={(e) => e.dataTransfer.setData("block", k)}
                 onClick={() => add(k)}
               >
-                <span className="icon">
-                  {["↗", "⚗", "⋈", "⑂", "▤", "♨", "◎"][i]}
-                </span>
+                <span className="icon">{blockDefinitions[k].icon}</span>
                 <span>
                   {k}
-                  <small>
-                    {
-                      [
-                        "Define source material",
-                        "Specify a conversion",
-                        "Combine material streams",
-                        "Divide a material stream",
-                        "Declare component recovery",
-                        "Record thermal conditions",
-                        "Mark a process endpoint",
-                      ][i]
-                    }
-                  </small>
+                  <small>{blockDefinitions[k].summary}</small>
                 </span>
                 <em>+</em>
               </button>

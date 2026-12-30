@@ -6,6 +6,7 @@ import { draftProject } from "../lib/draft";
 import { specificationReport } from "../lib/specification-report";
 import SpecEditor from "./SpecEditor";
 import { displayStatus, statusClass } from "../lib/result-view";
+import { blockDefinitions, describeConnections } from "../lib/block-definitions";
 import BalanceResult from "./BalanceResult";
 /** Properties of the selected block. Remount (by key) when the saved block changes. */
 export default function BlockPanel({
@@ -152,6 +153,23 @@ export default function BlockPanel({
           )}
         </div>
       </form>
+      <details className="block-definition">
+        <summary>How a {block.kind} block works</summary>
+        <p>
+          <strong>Connections:</strong>{" "}
+          {describeConnections(blockDefinitions[block.kind].connections)}.
+        </p>
+        <ul>
+          {blockDefinitions[block.kind].calculation.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+        {blockDefinitions[block.kind].assumptions.map((a) => (
+          <p key={a} className="muted">
+            Assumption: {a}
+          </p>
+        ))}
+      </details>
       <div className="panel-actions">
         <button type="button" onClick={onGuide}>
           Open guided window

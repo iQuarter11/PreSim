@@ -842,3 +842,15 @@ fieldset {
   font-size: 10px;
   font-weight: 600;
 }
+.block-definition {
+  margin: 16px 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.block-definition summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.block-definition ul {
+  padding-left: 16px;
+}
