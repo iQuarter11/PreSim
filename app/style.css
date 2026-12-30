@@ -1298,3 +1298,73 @@ header {
 .get-started.compact button {
   padding: 5px 10px;
 }
+.reference-ranges {
+  margin: 12px 0;
+}
+.dont-know {
+  width: 100%;
+  text-align: left;
+  border-style: dashed;
+  border-color: #9cc3c4;
+  color: #126d70;
+  background: #f6fbfb;
+}
+.reference-card {
+  border: 1px solid #cfe0e3;
+  border-radius: 10px;
+  padding: 12px;
+  background: #fbfdfd;
+}
+.reference-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.reference-heading button {
+  padding: 4px 10px;
+}
+.reference-card table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+.reference-card th,
+.reference-card td {
+  text-align: left;
+  padding: 6px 4px;
+  border-bottom: 1px solid #e3eced;
+  vertical-align: middle;
+}
+.reference-card td:nth-child(2) {
+  white-space: nowrap;
+}
+.reference-card td button {
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+.reference-target {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.your-assumptions {
+  border: 1px dashed #b8c7cc;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.your-assumptions ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+.your-assumptions .link-button {
+  border: 0;
+  background: none;
+  padding: 0 0 0 6px;
+  color: #137a7d;
+  text-decoration: underline;
+  font-size: 11px;
+}

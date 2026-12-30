@@ -49,6 +49,12 @@ export function readableSpecifications(block: Block, project: Project) {
             .map(([key, val]) => `${name(key)}: ${format(val)}`)
             .join("; ")
         : String(value);
+  const assumedLabel = (key: string) => {
+    const [field, component, outlet] = key.split(".");
+    return field === "recoveries"
+      ? `Recovery of ${component} to ${name(outlet)}`
+      : labels[field] || field;
+  };
   return Object.entries(block.spec)
     .filter(([, v]) => v !== undefined)
     .map(([field, value]) => ({
@@ -56,7 +62,12 @@ export function readableSpecifications(block: Block, project: Project) {
         field === "temperature" && block.kind === "Heating/Cooling"
           ? "Target outlet temperature (°C)"
           : labels[field] || field,
-      value: format(value),
+      value:
+        field === "assumedValues"
+          ? Object.entries(value as Record<string, string>)
+              .map(([key, note]) => `${assumedLabel(key)}: ${note}`)
+              .join("; ")
+          : format(value),
     }));
 }
 export function specificationReport(project: Project, id: string) {
