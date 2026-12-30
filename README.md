@@ -76,7 +76,7 @@ The product PDF defers accounts/cloud storage and describes unsigned local saves
 
 During Google sign-in, the working project is held temporarily in the current tab's session storage and restored on return. This prevents OAuth navigation from discarding unsigned edits; it is not an account save. Open Projects and select Save to account after returning.
 
-Dependency audit: production dependencies have no reported npm advisories. The full audit reports five high-severity development-only findings in the Next.js ESLint/fast-glob/micromatch/braces chain; npm's proposed remediation downgrades the framework lint config across major versions, so it has not been applied. These tools are used for local linting, not runtime material calculations.
+Dependency audit (2026-12-30): Next.js 16.4.2 had moderate-severity npm advisories (cache disclosure and poisoning, image-optimization SVG bypass, Edge-runtime cookie exposure, and response injection in self-hosted apps). The project now uses Next.js 16.5.3 and `eslint-config-next` 16.5.3, and `npm audit --omit=dev` reports no production advisories. The full audit still reports nine development-only findings (one critical in `cross-spawn`, eight moderate in `minimatch`, `semver` and the `typescript-eslint` packages), all reached through ESLint. npm reports non-breaking fixes for them; they have not been applied yet. These tools are used for local linting, not for the running app or its material calculations.
 
 ### Variable separator outlets
 
