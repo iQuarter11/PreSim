@@ -20,6 +20,7 @@ import BalanceResult from "./BalanceResult";
 import { nextBlockPosition } from "../lib/placement";
 import { movedProject, Positions, withPositions } from "../lib/drag";
 import { clearDraft, PanelDrafts, updateDrafts } from "../lib/panel-drafts";
+import { readAutosave, writeAutosave } from "../lib/autosave";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import {
@@ -73,6 +74,30 @@ export default function Page() {
     ai: null as boolean | null,
     save: false,
   });
+  // Restore the working copy after a refresh, then keep it written after every change.
+  const [autosaveReady, setAutosaveReady] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = readAutosave(localStorage);
+      if (saved) {
+        /* eslint-disable react-hooks/set-state-in-effect -- browser storage is only readable after hydration */
+        setP(saved.project);
+        setMode(saved.calculations);
+        setStarted(true);
+        setNotice(
+          "Your unsaved work was restored from this browser. Use Save or Export JSON to keep a named copy.",
+        );
+      }
+    } catch {}
+    setAutosaveReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  useEffect(() => {
+    if (!autosaveReady) return;
+    try {
+      writeAutosave(localStorage, p, mode);
+    } catch {}
+  }, [p, mode, autosaveReady]);
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
