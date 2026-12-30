@@ -244,7 +244,7 @@ details {
   padding: 18px;
   background: #183e4b;
   color: white;
-  z-index: 20;
+  z-index: 40;
   border-radius: 10px;
   box-shadow: 0 8px 30px #1233;
   font-size: 13px;
@@ -716,4 +716,106 @@ fieldset {
 .react-flow__node-openOutlet span {
   padding: 0;
   background: transparent;
+}
+.setup {
+  top: 28%;
+  padding: 0 20px;
+}
+.setup-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin: 22px 0;
+}
+.empty .setup-choices button {
+  width: 250px;
+  padding: 20px;
+  text-align: left;
+  line-height: 1.6;
+  background: white;
+  color: #526f7b;
+  border-color: #b5cdd2;
+}
+.empty .setup-choices button:hover {
+  border-color: #137a7d;
+  background: #edf6f6;
+}
+.setup-choices strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  color: #18313f;
+}
+.empty .link-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #137a7d;
+  font: inherit;
+  text-decoration: underline;
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.panel-heading button {
+  padding: 6px 9px;
+}
+.properties h3 {
+  font-size: 14px;
+  margin: 24px 0 8px;
+}
+.panel-status {
+  border-left: 3px solid currentColor;
+  background: #f5f9fa;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.panel-status strong::first-letter {
+  text-transform: uppercase;
+}
+.panel-status p {
+  margin: 6px 0 0;
+}
+.panel-save {
+  position: sticky;
+  bottom: -25px;
+  background: white;
+  padding: 12px 0;
+}
+.panel-save p {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.panel-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.saved-projects {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 24px;
+}
+.saved-projects li {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2eaed;
+}
+.saved-projects li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.saved-projects span {
+  display: block;
+}
+@media (max-width: 800px) {
+  .empty.setup {
+    top: 70px;
+  }
 }

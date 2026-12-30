@@ -6,6 +6,9 @@ import {
   removeBlock,
 } from "../lib/open-streams";
 import BlockGuide from "./BlockGuide";
+import BlockPanel from "./BlockPanel";
+import ProjectsDialog from "./ProjectsDialog";
+import { loadLocalProject, saveLocalProject } from "../lib/local-projects";
 import ActionReview from "./ActionReview";
 import { connectAddition, ConnectionChoice } from "../lib/connections";
 import { nodeTypes, edgeTypes } from "./FlowElements";
@@ -41,7 +44,10 @@ function droppedNode(event: MouseEvent | TouchEvent) {
         ?.getAttribute("data-id")
     : undefined;
 }
+const blank = (): Project => ({ ...empty, id: crypto.randomUUID() });
 export default function Page() {
+  const [started, setStarted] = useState(false);
+  const [showProjects, setShowProjects] = useState(false);
   const reconnecting = useRef(false);
   const requestInput = useRef<HTMLTextAreaElement>(null);
   const [interpreting, setInterpreting] = useState(false);
@@ -52,7 +58,7 @@ export default function Page() {
   const [pendingManual, setPendingManual] = useState<Block | null>(null);
   const [chosenPort, setChosenPort] = useState<number | undefined>(undefined);
   const [panel, setPanel] = useState("canvas"),
-    [p, setP] = useState<Project>(empty),
+    [p, setP] = useState<Project>(blank),
     [history, setHistory] = useState<Project[]>([]),
     [future, setFuture] = useState<Project[]>([]),
     [selected, select] = useState(""),
@@ -73,9 +79,12 @@ export default function Page() {
         const draft = sessionStorage.getItem("presim-oauth-draft");
         if (draft) {
           try {
-            setP(projectSchema.parse(JSON.parse(draft)));
+            const restored = projectSchema.parse(JSON.parse(draft));
+            setP({ ...restored, id: restored.id ?? crypto.randomUUID() });
+            setMode(restored.calculations ?? false);
+            setStarted(true);
             setNotice(
-              "Working project restored after sign-in. Choose Save project to persist it.",
+              "Working project restored after sign-in. Open Projects and choose Save to account to persist it.",
             );
             sessionStorage.removeItem("presim-oauth-draft");
           } catch {
@@ -91,7 +100,7 @@ export default function Page() {
   function commit(next: Project) {
     const v = projectSchema.safeParse(next);
     if (!v.success) {
-      setNotice(v.error.message);
+      setNotice(v.error.issues.map((i) => i.message).join(" "));
       return false;
     }
     setHistory((h) => [...h, p]);
@@ -99,6 +108,57 @@ export default function Page() {
     setP(v.data);
     return true;
   }
+  function openProject(next: Project) {
+    if (!commit({ ...next, id: next.id ?? crypto.randomUUID() })) return false;
+    if (next.calculations !== undefined) setMode(next.calculations);
+    setStarted(true);
+    select("");
+    setGuideId(null);
+    return true;
+  }
+  function start(calculations: boolean) {
+    setMode(calculations);
+    setStarted(true);
+  }
+  function saveLocal() {
+    try {
+      saveLocalProject(localStorage, {
+        ...p,
+        id: p.id!,
+        calculations: mode,
+      });
+      setNotice(`“${p.name}” saved in this browser.`);
+    } catch {
+      setNotice(
+        "This browser could not store the project. Use Export JSON to keep a copy.",
+      );
+    }
+  }
+  function signInWithDraft() {
+    sessionStorage.setItem(
+      "presim-oauth-draft",
+      JSON.stringify({ ...p, calculations: mode }),
+    );
+    signIn("google");
+  }
+  async function saveAccount() {
+    const r = await fetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...p, calculations: mode }),
+    });
+    const data = await r.json();
+    if (r.status === 401) return signInWithDraft();
+    setNotice(r.ok ? "Project saved to your account." : data.error);
+  }
+  async function openAccount() {
+    const r = await fetch("/api/projects");
+    const data = await r.json();
+    if (r.status === 401) return signInWithDraft();
+    if (data.project) openProject(projectSchema.parse(data.project));
+    else setNotice(data.error || "No saved project yet.");
+  }
+
   function add(
     kind: (typeof kinds)[number],
     position?: { x: number; y: number },
@@ -194,10 +254,13 @@ export default function Page() {
             onClick={() => {
               if (
                 confirm(
-                  "Start a blank project? Export first to retain this project.",
+                  "Start a blank project? Save or export first to retain this project.",
                 )
-              )
-                commit(empty);
+              ) {
+                commit(blank());
+                setStarted(false);
+                select("");
+              }
             }}
           >
             New
@@ -206,9 +269,18 @@ export default function Page() {
             onClick={() => {
               const a = document.createElement("a");
               a.href = URL.createObjectURL(
-                new Blob([JSON.stringify(p, null, 2)], {
-                  type: "application/json",
-                }),
+                new Blob(
+                  [
+                    JSON.stringify(
+                      { ...p, id: undefined, calculations: mode },
+                      null,
+                      2,
+                    ),
+                  ],
+                  {
+                    type: "application/json",
+                  },
+                ),
               );
               a.download = "presim.json";
               a.click();
@@ -230,46 +302,18 @@ export default function Page() {
                 try {
                   const f = e.target.files?.[0];
                   if (f)
-                    commit(projectSchema.parse(JSON.parse(await f.text())));
+                    openProject({
+                      ...projectSchema.parse(JSON.parse(await f.text())),
+                      id: undefined,
+                    });
                 } catch (e) {
                   setNotice(String(e));
                 }
               }}
             />
           </label>
-          <button
-            onClick={async () => {
-              const r = await fetch("/api/projects", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(p),
-              });
-              const data = await r.json();
-              if (r.status === 401) {
-                sessionStorage.setItem("presim-oauth-draft", JSON.stringify(p));
-                signIn("google");
-                return;
-              }
-              setNotice(r.ok ? "Project saved to your account." : data.error);
-            }}
-          >
-            Save project
-          </button>
-          <button
-            onClick={async () => {
-              const r = await fetch("/api/projects");
-              const data = await r.json();
-              if (r.status === 401) {
-                sessionStorage.setItem("presim-oauth-draft", JSON.stringify(p));
-                signIn("google");
-                return;
-              }
-              if (data.project) commit(projectSchema.parse(data.project));
-              else setNotice(data.error || "No saved project yet.");
-            }}
-          >
-            Open saved
-          </button>
+          <button onClick={saveLocal}>Save</button>
+          <button onClick={() => setShowProjects(true)}>Projects</button>
         </nav>
       </header>
       <div className="mobile-tabs">
@@ -280,7 +324,7 @@ export default function Page() {
         ))}
       </div>
       <section
-        className={`workspace ${stream ? "with-inspector" : ""}`}
+        className={`workspace ${block || stream ? "with-inspector" : ""}`}
         data-panel={panel}
       >
         <aside>
@@ -583,11 +627,14 @@ export default function Page() {
                 ),
               })
             }
-            onNodeClick={(_, n) => {
+            onNodeClick={(event, n) => {
               const open = p.streams.find((s) => openEndpointId(s.id) === n.id);
               select(open?.id || n.id);
-              setGuideId(open ? null : n.id);
-              if (open) setPanel("inspector");
+              const badge = (event.target as HTMLElement).closest(
+                ".node-status",
+              );
+              setGuideId(!open && badge ? n.id : null);
+              setPanel("inspector");
             }}
             onEdgeClick={(_, e) => {
               select(e.id);
@@ -598,46 +645,87 @@ export default function Page() {
             <Background gap={24} color="#d9e2e6" />
             <Controls />
           </ReactFlow>
-          {!p.blocks.length && (
-            <div className="empty">
+          {!p.blocks.length && !started && (
+            <div className="empty setup">
               <h1>From an idea to a process.</h1>
-              <p>Add your first feed from the block library.</p>
-              <button onClick={() => add("Feed")}>+ Add a feed</button>{" "}
-              <button
-                onClick={() => {
-                  commit(example);
-                  setMode(true);
-                }}
-              >
-                Explore example
-              </button>
+              <p>Do you want PreSim to calculate material balances?</p>
+              <div className="setup-choices">
+                <button onClick={() => start(false)}>
+                  <strong>Diagram only</strong>
+                  Draw and label the process. No flow rates or complete
+                  specifications needed.
+                </button>
+                <button onClick={() => start(true)}>
+                  <strong>With material balances</strong>
+                  Calculate flows from your specifications and see what is still
+                  missing.
+                </button>
+              </div>
+              <p>
+                You can switch at any time from the top bar, or{" "}
+                <button
+                  className="link-button"
+                  onClick={() =>
+                    openProject({ ...example, calculations: true })
+                  }
+                >
+                  explore an example
+                </button>
+                .
+              </p>
+            </div>
+          )}
+          {!p.blocks.length && started && (
+            <div className="empty">
+              <h1>Add your first feed.</h1>
+              <p>Use the block library, or start here.</p>
+              <button onClick={() => add("Feed")}>+ Add a feed</button>
             </div>
           )}
         </article>
         <aside
           className="properties"
-          style={{ display: stream ? undefined : "none" }}
+          style={{ display: block || stream ? undefined : "none" }}
         >
-          <div className="eyebrow">PROCESS INSPECTOR</div>
-          <h2>{block?.name || stream?.name || "Select an element"}</h2>
-          {!configuration.save && (
-            <p className="muted">
-              Persistent saving needs Google OAuth setup. JSON export is
-              available.
-            </p>
+          <div className="panel-heading">
+            <div className="eyebrow">
+              {block ? block.kind.toUpperCase() : "MATERIAL STREAM"}
+            </div>
+            <button
+              aria-label="Close properties"
+              onClick={() => {
+                select("");
+                setPanel("canvas");
+              }}
+            >
+              Close ×
+            </button>
+          </div>
+          <h2>{block?.name || stream?.name}</h2>
+          {block && (
+            <BlockPanel
+              key={block.id + block.name + JSON.stringify(block.spec)}
+              block={block}
+              project={p}
+              calculating={mode}
+              onApply={commit}
+              onGuide={() => setGuideId(block.id)}
+              onDelete={() => {
+                commit(removeBlock(p, block.id));
+                select("");
+                setPanel("canvas");
+              }}
+            />
           )}
-          {(block || stream) && (
+          {stream && (
             <>
               <label>
                 Name
                 <input
-                  value={block?.name || stream?.name}
+                  value={stream.name}
                   onChange={(e) =>
                     commit({
                       ...p,
-                      blocks: p.blocks.map((b) =>
-                        b.id === selected ? { ...b, name: e.target.value } : b,
-                      ),
                       streams: p.streams.map((s) =>
                         s.id === selected ? { ...s, name: e.target.value } : s,
                       ),
@@ -646,31 +734,19 @@ export default function Page() {
                 />
               </label>
               <button
-                disabled={!block && !stream?.target}
+                disabled={!stream.target}
                 onClick={() => {
-                  commit(
-                    block
-                      ? removeBlock(p, block.id)
-                      : {
-                          ...p,
-                          streams: p.streams.map((s) =>
-                            s.id === selected ? { ...s, target: undefined } : s,
-                          ),
-                        },
-                  );
+                  commit({
+                    ...p,
+                    streams: p.streams.map((s) =>
+                      s.id === selected ? { ...s, target: undefined } : s,
+                    ),
+                  });
                   select("");
                 }}
               >
-                {block
-                  ? "Delete selected"
-                  : stream?.target
-                    ? "Disconnect destination"
-                    : "Keep open outlet"}
+                {stream.target ? "Disconnect destination" : "Open outlet"}
               </button>
-            </>
-          )}
-          {stream && (
-            <>
               <p className="muted">
                 Material flow is calculated from the upstream block. Stream
                 conditions below are recorded declarations.
@@ -762,6 +838,22 @@ export default function Page() {
             setGuideId(null);
             select("");
           }}
+        />
+      )}
+      {showProjects && (
+        <ProjectsDialog
+          accountReady={configuration.save}
+          onOpen={(id) => {
+            try {
+              if (openProject(loadLocalProject(localStorage, id)))
+                setShowProjects(false);
+            } catch (e) {
+              setNotice((e as Error).message);
+            }
+          }}
+          onSaveAccount={() => void saveAccount()}
+          onOpenAccount={() => void openAccount()}
+          onClose={() => setShowProjects(false)}
         />
       )}
       {pendingManual && manualPlan?.choices && (

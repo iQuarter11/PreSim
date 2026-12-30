@@ -53,7 +53,7 @@ These fields illustrate alternative exact constraints and a nonbinding goal; the
 
 ## Scope decisions and conflicts
 
-- Product PDF pages 4–5 describe local saving and defer accounts/cloud storage. The later user brief requires Google sign-in for persistent saved projects. The implemented authenticated filesystem store follows that later brief; editing/JSON export remain unsigned. It needs Google OAuth credentials and a persistent private server disk. It is not a cloud database or simulated authentication.
+- Product PDF pages 4–5 describe local saving and defer accounts/cloud storage. The later user brief requires Google sign-in for persistent saved projects. The authenticated filesystem store follows that later brief. Saving and reopening in the browser, as the product PDF describes, was added on 2026-12-30; it, editing, and JSON export need no sign-in. It needs Google OAuth credentials and a persistent private server disk. It is not a cloud database or simulated authentication.
 - Feed, reaction, mixer, and heater connection counts now follow the unit-operation definitions. Missing inlet connections remain editable/saveable and show incomplete status; invalid branching is flagged. Outlet streams populate automatically and do not require destination blocks.
 - Minimum/maximum purity values remain goals, not exact equations. Arbitrary inequality-constrained flowsheet solving and active-bound optimization are not implemented.
 - Retained catalyst has zero net reaction consumption. Carried catalyst must be an inlet component. Nonzero physical catalyst loss remains unsupported without a material destination; catalyst deactivation is not material disappearance.

@@ -88,6 +88,8 @@ export const blockSchema = z.object({
 const currentProjectSchema = z
   .object({
     schemaVersion: z.literal(2),
+    id: z.string().optional(),
+    calculations: z.boolean().optional(),
     name: z.string(),
     components: z.record(z.string().min(1), componentSchema).optional(),
     blocks: z.array(blockSchema).max(300),
@@ -196,6 +198,10 @@ export const projectSchema = z.preprocess((raw) => {
 }, currentProjectSchema);
 export type Project = {
   schemaVersion: 2;
+  /** Identifies the locally saved copy. */
+  id?: string;
+  /** Whether material balances were enabled when the project was saved. */
+  calculations?: boolean;
   name: string;
   components?: Record<string, z.infer<typeof componentSchema>>;
   blocks: Block[];
