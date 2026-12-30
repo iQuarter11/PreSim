@@ -215,6 +215,22 @@ article {
 .unsupported {
   color: #80539c;
 }
+.awaiting {
+  color: #5b6f78;
+  font-style: italic;
+}
+.assumptions {
+  margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px dashed #b8c7cc;
+  border-radius: 6px;
+  color: #3d5560;
+  font-size: 12px;
+}
+.assumptions ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
 pre {
   background: #f1f5f7;
   padding: 12px;

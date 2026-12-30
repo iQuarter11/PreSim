@@ -1,4 +1,5 @@
 "use client";
+import { displayStatus, statusClass } from "../lib/result-view";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Block, Project, calculate, kinds, specSchema } from "../lib/model";
 import {
@@ -212,8 +213,8 @@ export default function BlockGuide({
           <aside className="guide-advice">
             <section className="validation-card">
               <div className="eyebrow">APPLICATION VALIDATION</div>
-              <strong className={result.status}>
-                {result.status}
+              <strong className={statusClass(displayStatus(result))}>
+                {displayStatus(result)}
                 {result.dof !== undefined
                   ? ` · Material DOF ${result.dof}`
                   : ""}

@@ -21,6 +21,7 @@ import { nextBlockPosition } from "../lib/placement";
 import { movedProject, Positions, withPositions } from "../lib/drag";
 import { clearDraft, PanelDrafts, updateDrafts } from "../lib/panel-drafts";
 import { readAutosave, writeAutosave } from "../lib/autosave";
+import { displayStatus, statusClass } from "../lib/result-view";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import {
@@ -540,10 +541,12 @@ export default function Page() {
                       )}
                       <button
                         type="button"
-                        className={`node-status nodrag ${mode ? results[b.id]?.status : "diagram"}`}
-                        aria-label={`Open specifications for ${b.name}: ${mode ? results[b.id]?.status : "diagram"}`}
+                        className={`node-status nodrag ${mode && results[b.id] ? statusClass(displayStatus(results[b.id])) : "diagram"}`}
+                        aria-label={`Open specifications for ${b.name}: ${mode && results[b.id] ? displayStatus(results[b.id]) : "diagram"}`}
                       >
-                        {mode ? results[b.id]?.status : "diagram"}
+                        {mode && results[b.id]
+                          ? displayStatus(results[b.id])
+                          : "diagram"}
                       </button>
                     </div>
                   ),

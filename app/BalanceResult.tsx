@@ -1,4 +1,5 @@
 import { Result } from "../lib/model";
+import { displayStatus, splitNotes, statusClass } from "../lib/result-view";
 export default function BalanceResult({ result }: { result?: Result }) {
   if (!result)
     return (
@@ -6,11 +7,14 @@ export default function BalanceResult({ result }: { result?: Result }) {
         Resolve upstream specifications to calculate this stream.
       </p>
     );
+  const status = displayStatus(result);
+  const notes = splitNotes(result.warnings);
   return (
     <section className="balance-result">
-      <div className="eyebrow">MATERIAL BALANCE</div>
-      <p className={result.status}>
-        {result.status} · {result.dof !== undefined ? `DOF ${result.dof}` : ""}
+      <div className="eyebrow">CALCULATED MATERIAL BALANCE</div>
+      <p className={statusClass(status)}>
+        {status}
+        {result.dof !== undefined ? ` · DOF ${result.dof}` : ""}
       </p>
       {result.flows && (
         <>
@@ -59,7 +63,17 @@ export default function BalanceResult({ result }: { result?: Result }) {
         </p>
       )}
       <p className="muted">{result.message}</p>
-      {result.warnings?.map((message, i) => (
+      {!!notes.assumptions.length && (
+        <div className="assumptions">
+          <div className="eyebrow">ASSUMPTIONS</div>
+          <ul>
+            {notes.assumptions.map((message, i) => (
+              <li key={i}>{message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {notes.warnings.map((message, i) => (
         <p className="incomplete" key={i}>
           {message}
         </p>

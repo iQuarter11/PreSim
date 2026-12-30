@@ -5,6 +5,7 @@ import { Block, Project, calculate } from "../lib/model";
 import { draftProject } from "../lib/draft";
 import { specificationReport } from "../lib/specification-report";
 import SpecEditor from "./SpecEditor";
+import { displayStatus, statusClass } from "../lib/result-view";
 import BalanceResult from "./BalanceResult";
 /** Properties of the selected block. Remount (by key) when the saved block changes. */
 export default function BlockPanel({
@@ -68,9 +69,12 @@ export default function BlockPanel({
   return (
     <>
       {result && result.status !== "calculated" && (
-        <section className={`panel-status ${result.status}`} role="status">
+        <section
+          className={`panel-status ${statusClass(displayStatus(result))}`}
+          role="status"
+        >
           <strong>
-            {result.status}
+            {displayStatus(result)}
             {result.dof !== undefined ? ` · Material DOF ${result.dof}` : ""}
           </strong>
           <p>{result.message}</p>
@@ -81,7 +85,8 @@ export default function BlockPanel({
         </section>
       )}
       {result?.flows && <BalanceResult result={result} />}
-      <h3>Recorded specifications</h3>
+      <h3>Your specifications</h3>
+      <p className="muted">Values you entered. Calculated values appear above.</p>
       <dl className="spec-list">
         {report.specified.map((item) => (
           <div key={item.label}>
