@@ -18,6 +18,7 @@ import { outletAssignments, separationOutletCount } from "../lib/outlets";
 import { previewAction } from "../lib/actions";
 import BalanceResult from "./BalanceResult";
 import { nextBlockPosition } from "../lib/placement";
+import { movedProject, Positions, withPositions } from "../lib/drag";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import {
@@ -95,6 +96,9 @@ export default function Page() {
       .catch(() => {});
   }, []);
   const results = useMemo(() => calculate(p), [p]);
+  // Live positions while dragging; committed as one undoable edit on release.
+  const [dragging, setDragging] = useState<Positions>({});
+  const shown = useMemo(() => withPositions(p, dragging), [p, dragging]);
   const block = p.blocks.find((b) => b.id === selected),
     stream = p.streams.find((s) => s.id === selected);
   function commit(next: Project) {
@@ -470,7 +474,7 @@ export default function Page() {
             edgeTypes={edgeTypes}
             minZoom={0.1}
             nodes={[
-              ...p.blocks.map((b) => ({
+              ...shown.blocks.map((b) => ({
                 id: b.id,
                 position: b.position,
                 style:
@@ -516,7 +520,7 @@ export default function Page() {
                 },
                 type: "material",
               })),
-              ...openStreamNodes(p),
+              ...openStreamNodes(shown),
             ]}
             edges={p.streams.map((s) => ({
               ...s,
@@ -619,14 +623,21 @@ export default function Page() {
               });
             }}
             edgesReconnectable={true}
-            onNodeDragStop={(_, n) =>
-              commit({
-                ...p,
-                blocks: p.blocks.map((b) =>
-                  b.id === n.id ? { ...b, position: n.position } : b,
-                ),
-              })
-            }
+            onNodesChange={(changes) => {
+              const moving: Positions = {};
+              for (const c of changes)
+                if (c.type === "position" && c.dragging && c.position)
+                  moving[c.id] = c.position;
+              if (Object.keys(moving).length)
+                setDragging((d) => ({ ...d, ...moving }));
+            }}
+            onNodeDragStop={(_, _node, nodes) => {
+              const final: Positions = { ...dragging };
+              for (const n of nodes) final[n.id] = n.position;
+              setDragging({});
+              const next = movedProject(p, final);
+              if (next) commit(next);
+            }}
             onNodeClick={(event, n) => {
               const open = p.streams.find((s) => openEndpointId(s.id) === n.id);
               select(open?.id || n.id);
