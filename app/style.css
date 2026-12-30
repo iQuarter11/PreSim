@@ -1167,7 +1167,7 @@ header {
 .get-started {
   position: absolute;
   top: 54px;
-  left: 16px;
+  right: 16px;
   z-index: 6;
   width: 300px;
   background: white;
@@ -1254,7 +1254,8 @@ header {
   .workspace,
   .workspace.with-inspector {
     display: block;
-    height: calc(100dvh - 120px);
+    flex: none;
+    height: max(480px, calc(100dvh - 60px));
   }
   .workspace[data-panel="library"] > aside.bank {
     display: flex;

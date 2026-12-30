@@ -16,8 +16,10 @@ export default function GetStarted({
 }) {
   const steps = getStartedSteps(project, calculating);
   const next = steps.findIndex((s) => !s.done);
-  // Open while the canvas is nearly empty; a one-line summary once there is a diagram to see.
-  const [open, setOpen] = useState(project.blocks.length < 2);
+  // Open while the canvas is nearly empty and a one-line summary once there is
+  // a diagram, unless the student has opened or collapsed it themselves.
+  const [chosen, setOpen] = useState<boolean | null>(null);
+  const open = chosen ?? project.blocks.length < 2;
   if (!open)
     return (
       <section className="get-started compact" aria-label="Get started">
