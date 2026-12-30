@@ -19,6 +19,7 @@ import { previewAction } from "../lib/actions";
 import BalanceResult from "./BalanceResult";
 import { nextBlockPosition } from "../lib/placement";
 import { movedProject, Positions, withPositions } from "../lib/drag";
+import { clearDraft, PanelDrafts, updateDrafts } from "../lib/panel-drafts";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import {
@@ -99,6 +100,7 @@ export default function Page() {
   // Live positions while dragging; committed as one undoable edit on release.
   const [dragging, setDragging] = useState<Positions>({});
   const shown = useMemo(() => withPositions(p, dragging), [p, dragging]);
+  const [drafts, setDrafts] = useState<PanelDrafts>({});
   const block = p.blocks.find((b) => b.id === selected),
     stream = p.streams.find((s) => s.id === selected);
   function commit(next: Project) {
@@ -508,6 +510,9 @@ export default function Page() {
                     <div>
                       <small>{b.kind.toUpperCase()}</small>
                       <strong>{b.name}</strong>
+                      {drafts[b.id] && (
+                        <small className="unapplied">Unapplied edits</small>
+                      )}
                       <button
                         type="button"
                         className={`node-status nodrag ${mode ? results[b.id]?.status : "diagram"}`}
@@ -719,9 +724,19 @@ export default function Page() {
               block={block}
               project={p}
               calculating={mode}
-              onApply={commit}
+              onApply={(next) => {
+                const ok = commit(next);
+                if (ok) setDrafts((d) => clearDraft(d, block.id));
+                return ok;
+              }}
+              drafts={drafts}
+              onDraft={(name, spec) =>
+                setDrafts((d) => updateDrafts(d, block, name, spec))
+              }
+              onDiscard={() => setDrafts((d) => clearDraft(d, block.id))}
               onGuide={() => setGuideId(block.id)}
               onDelete={() => {
+                setDrafts((d) => clearDraft(d, block.id));
                 commit(removeBlock(p, block.id));
                 select("");
                 setPanel("canvas");

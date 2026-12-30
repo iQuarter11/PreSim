@@ -819,3 +819,10 @@ fieldset {
     top: 70px;
   }
 }
+.react-flow__node .unapplied {
+  display: block;
+  margin-top: 2px;
+  color: #9a6400;
+  font-size: 10px;
+  font-weight: 600;
+}
